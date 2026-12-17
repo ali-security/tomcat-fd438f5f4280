@@ -397,7 +397,9 @@ public class ApplicationContext implements ServletContext {
         if (path == null) {
             return null;
         }
-        if (!path.startsWith("/")) {
+        boolean startsWithEncodedSeparator = AsyncContextImpl.uriEncoded.get().booleanValue() &&
+                path.regionMatches(true, 0, "%2f", 0, 3);
+        if (!path.startsWith("/") && !startsWithEncodedSeparator) {
             throw new IllegalArgumentException(
                     sm.getString("applicationContext.requestDispatcher.iae", path));
         }
@@ -417,6 +419,14 @@ public class ApplicationContext implements ServletContext {
 
         // Remove path parameters
         String uriNoParams = org.apache.catalina.util.RequestUtil.stripPathParams(uri, null);
+
+        if (startsWithEncodedSeparator) {
+            if (!getContext().getDispatchersUseEncodedPaths()) {
+                throw new IllegalArgumentException(
+                        sm.getString("applicationContext.requestDispatcher.iae", path));
+            }
+            uriNoParams = "/" + uriNoParams.substring(3);
+        }
 
         // Then normalize
         String normalizedUri = RequestUtil.normalize(uriNoParams);
