@@ -702,9 +702,13 @@ public class TestExpiresFilter extends TomcatBaseTest {
 
         List<String> directives = getCacheControlDirectives(responseHeaders);
         Assert.assertTrue(directives.toString(), directives.contains("private"));
-        Integer maxAge = getMaxAge(directives);
-        Assert.assertNotNull(directives.toString(), maxAge);
-        Assert.assertTrue(directives.toString(), Math.abs(maxAge.intValue() - 60) < 3);
+        Assert.assertEquals(directives.toString(), 1, Collections.frequency(directives, "private"));
+        /*
+         * In this version AuthenticatorBase also sets an Expires header when disabling caching so the ExpiresFilter
+         * does not add any expiration of its own. The Cache-Control set by the authenticator must still be retained.
+         */
+        Assert.assertNull(directives.toString(), getMaxAge(directives));
+        Assert.assertNotNull(responseHeaders.get("Expires"));
     }
 
 
